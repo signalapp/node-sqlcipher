@@ -180,21 +180,6 @@ test('persistent statement recompilation', () => {
   });
 });
 
-test('setLogger should log on statement recompilation', () => {
-  const messages = new Array<{ code: string; message: string }>();
-  setLogger((code, message) => messages.push({ code, message }));
-
-  const stmt = db.prepare('SELECT * FROM t', { persistent: true });
-
-  db.exec(`ALTER TABLE t ADD COLUMN d TEXT DEFAULT 'hello'`);
-
-  expect(stmt.get()).not.toBeUndefined();
-
-  expect(messages).toHaveLength(1);
-  expect(messages[0]?.code).toEqual('SQLITE_SCHEMA');
-  expect(messages[0]?.message).toMatch(/database schema has changed/);
-});
-
 describe('list parameters', () => {
   test('correct count', () => {
     expect(db.prepare('SELECT * FROM t WHERE a > ?').get([2])).toEqual(rows[2]);
@@ -403,6 +388,9 @@ test('bigint mode', () => {
 });
 
 test('extended error codes', () => {
+  const messages = new Array<{ code: string; message: string }>();
+  setLogger((code, message) => messages.push({ code, message }));
+
   db.exec(`
     CREATE TABLE parent (id INTEGER PRIMARY KEY);
 
@@ -419,6 +407,10 @@ test('extended error codes', () => {
       code: 'SQLITE_CONSTRAINT_FOREIGNKEY',
     }),
   );
+
+  expect(messages).toHaveLength(1);
+  expect(messages[0]?.code).toEqual('SQLITE_CONSTRAINT_FOREIGNKEY');
+  expect(messages[0]?.message).toMatch(/FOREIGN KEY constraint failed/);
 });
 
 test('tokenizer setup', () => {
